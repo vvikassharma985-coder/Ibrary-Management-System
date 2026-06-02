@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Library Management System</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f4f6f9;
+        }
+
+        header {
+            background: #343a40;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .container {
+            padding: 20px;
+        }
+
+        h2 {
+            margin-top: 30px;
+        }
+
+        form {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 8px;
+            margin: 5px;
+            width: 200px;
+        }
+
+        button {
+            padding: 8px 15px;
+            border: none;
+            background: #28a745;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .delete {
+            background: red;
+        }
+
+        .issue {
+            background: orange;
+        }
+
+        .return {
+            background: blue;
+        }
+
+        table {
+            width: 100%;
+            background: white;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            background: #343a40;
+            color: white;
+        }
+
+        .status-available {
+            color: green;
+            font-weight: bold;
+        }
+
+        .status-issued {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📚 Library Management System</h1>
+</header>
+
+<div class="container">
+
+    <!-- Add Book -->
+    <h2>Add Book</h2>
+    <form id="bookForm">
+        <input type="text" id="title" placeholder="Book Title" required>
+        <input type="text" id="author" placeholder="Author Name" required>
+        <input type="text" id="isbn" placeholder="ISBN" required>
+        <button type="submit">Add Book</button>
+    </form>
+
+    <!-- Search -->
+    <input type="text" id="search" placeholder="Search by Title..." onkeyup="searchBook()">
+
+    <!-- Book Table -->
+    <table>
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>ISBN</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="bookList"></tbody>
+    </table>
+
+</div>
+
+<script>
+    const bookForm = document.getElementById("bookForm");
+    const bookList = document.getElementById("bookList");
+    const searchInput = document.getElementById("search");
+
+    let books = JSON.parse(localStorage.getItem("books")) || [];
+
+    bookForm.addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        const title = document.getElementById("title").value;
+        const author = document.getElementById("author").value;
+        const isbn = document.getElementById("isbn").value;
+
+        const book = {
+            id: Date.now(),
+            title,
+            author,
+            isbn,
+            status: "Available"
+        };
+
+        books.push(book);
+        saveBooks();
+        renderBooks();
+        bookForm.reset();
+    });
+
+    function renderBooks(filteredBooks = books) {
+        bookList.innerHTML = "";
+
+        filteredBooks.forEach(book => {
+            bookList.innerHTML += `
+                <tr>
+                    <td>${book.title}</td>
+                    <td>${book.author}</td>
+                    <td>${book.isbn}</td>
+                    <td class="${book.status === 'Available' ? 'status-available' : 'status-issued'}">
+                        ${book.status}
+                    </td>
+                    <td>
+                        ${book.status === "Available" 
+                            ? `<button class="issue" onclick="issueBook(${book.id})">Issue</button>` 
+                            : `<button class="return" onclick="returnBook(${book.id})">Return</button>`}
+                        <button class="delete" onclick="deleteBook(${book.id})">Delete</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function issueBook(id) {
+        books = books.map(book =>
+            book.id === id ? { ...book, status: "Issued" } : book
+        );
+        saveBooks();
+        renderBooks();
+    }
+
+    function returnBook(id) {
+        books = books.map(book =>
+            book.id === id ? { ...book, status: "Available" } : book
+        );
+        saveBooks();
+        renderBooks();
+    }
+
+    function deleteBook(id) {
+        books = books.filter(book => book.id !== id);
+        saveBooks();
+        renderBooks();
+    }
+
+    function searchBook() {
+        const value = searchInput.value.toLowerCase();
+        const filtered = books.filter(book =>
+            book.title.toLowerCase().includes(value)
+        );
+        renderBooks(filtered);
+    }
+
+    function saveBooks() {
+        localStorage.setItem("books", JSON.stringify(books));
+    }
+
+    renderBooks();
+</script>
+
+</body>
+</html>
